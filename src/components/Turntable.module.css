@@ -1,0 +1,221 @@
+.stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  user-select: none;
+}
+
+.plinth {
+  position: relative;
+  width: min(290px, 72vw);
+  height: min(290px, 72vw);
+  border-radius: 28px;
+  background: linear-gradient(145deg, #1d1a24 0%, #121017 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.plinthLarge {
+  width: min(380px, 80vw);
+  height: min(380px, 80vw);
+}
+
+.ambientGlow {
+  position: absolute;
+  inset: -18px;
+  border-radius: 50%;
+  opacity: 0.35;
+  filter: blur(42px);
+  pointer-events: none;
+  transition: background 0.9s ease, opacity 0.5s ease;
+}
+
+.ambientGlowActive {
+  opacity: 0.65;
+}
+
+.platter {
+  position: relative;
+  width: 84%;
+  height: 84%;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, #26232e 0%, #0d0c10 72%, #050507 100%);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.8),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+}
+
+.platter:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.vinyl {
+  position: relative;
+  width: 95%;
+  height: 95%;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(
+      circle at center,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    radial-gradient(circle at center, #141318 0%, #09090c 60%, #16141c 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: spin 9s linear infinite;
+  animation-play-state: paused;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.9);
+}
+
+.vinylSpinning {
+  animation-play-state: running;
+}
+
+.sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 20deg,
+    transparent 0deg,
+    rgba(255, 255, 255, 0.09) 35deg,
+    transparent 75deg,
+    transparent 180deg,
+    rgba(255, 255, 255, 0.07) 215deg,
+    transparent 255deg
+  );
+  pointer-events: none;
+}
+
+.label {
+  position: relative;
+  width: 40%;
+  height: 40%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(135deg, #e89c46 0%, #a85520 100%);
+  border: 3px solid #18161d;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.labelImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.labelFallback {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #161210;
+  text-align: center;
+  padding: 0 6px;
+}
+
+.spindle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f4f1ea, #6e6878);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  z-index: 3;
+}
+
+/* Tonearm (cần kim đĩa than) */
+.tonearmBase {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #4a4556, #1d1a24);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.tonearm {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  width: 6px;
+  height: 128px;
+  transform-origin: 3px 3px;
+  transform: rotate(2deg);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.plinthLarge .tonearm {
+  height: 165px;
+}
+
+.tonearmActive {
+  transform: rotate(26deg);
+}
+
+.armRod {
+  width: 4px;
+  height: 100%;
+  margin: 0 auto;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #b8b2c2, #6f6a7a, #d8d2e2);
+  box-shadow: 2px 4px 8px rgba(0, 0, 0, 0.5);
+}
+
+.headshell {
+  position: absolute;
+  bottom: -6px;
+  left: -5px;
+  width: 14px;
+  height: 22px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #2b2733, #15131a);
+  border: 1px solid rgba(232, 156, 70, 0.6);
+  transform: rotate(18deg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vinyl {
+    animation: none;
+  }
+  .tonearm {
+    transition: none;
+  }
+}
