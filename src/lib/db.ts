@@ -127,6 +127,13 @@ export async function saveTrack(track: Track, blob?: Blob): Promise<void> {
   });
 }
 
+export async function getTrackBlob(trackId: string): Promise<Blob | undefined> {
+  const db = await openDB();
+  return txPromise<Blob | undefined>(db, [BLOBS_STORE], "readonly", (tx) =>
+    tx.objectStore(BLOBS_STORE).get(trackId)
+  );
+}
+
 export async function deleteTrackFromDB(trackId: string): Promise<void> {
   const db = await openDB();
   await new Promise<void>((resolve, reject) => {

@@ -8,6 +8,7 @@ import {
   RECENT_ALBUM_ID,
   deleteAlbumFromDB,
   deleteTrackFromDB,
+  getTrackBlob,
   loadLibrary,
   loadSettings,
   saveAlbum,
@@ -35,6 +36,7 @@ import {
   ChevronUpIcon,
   CloseIcon,
   DiscIcon,
+  DownloadIcon,
   EditIcon,
   GripIcon,
   HeartIcon,
@@ -335,6 +337,7 @@ export function MusicWorkspace() {
   const {
     audioRef,
     scIframeRef,
+    ytContainerRef,
     isSoundCloud,
     analyserRef,
     isPlaying,
@@ -918,6 +921,71 @@ export function MusicWorkspace() {
     [currentTrack, duration, isFetchingLyrics, showToast]
   );
 
+  const handleDownloadTrack = useCallback(
+    async (track: Track) => {
+      if (track.sourceType === "soundcloud" || track.sourceType === "youtube") {
+        showToast(
+          "Nhạc phát qua trình nhúng SoundCloud/YouTube không hỗ trợ tải file trực tiếp. Chỉ tải được file nhạc đã tải lên hoặc URL audio trực tiếp."
+        );
+        return;
+      }
+
+      try {
+        let blob: Blob | undefined;
+        if (track.sourceType === "local") {
+          blob = await getTrackBlob(track.id);
+          if (!blob && track.objectUrl) {
+            const res = await fetch(track.objectUrl);
+            if (res.ok) blob = await res.blob();
+          }
+        } else if (track.sourceUrl) {
+          const res = await fetch("/api/download-audio", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: track.sourceUrl }),
+          });
+          if (res.ok) blob = await res.blob();
+        }
+
+        if (!blob) {
+          showToast("Không tìm thấy dữ liệu tệp âm thanh để tải xuống.");
+          return;
+        }
+
+        const mime = blob.type.toLowerCase();
+        const ext = mime.includes("wav")
+          ? "wav"
+          : mime.includes("ogg")
+            ? "ogg"
+            : mime.includes("flac")
+              ? "flac"
+              : mime.includes("mp4") || mime.includes("m4a")
+                ? "m4a"
+                : "mp3";
+        const safeName = `${track.title}${
+          track.artist && track.artist !== "Nghệ sĩ chưa rõ"
+            ? ` - ${track.artist}`
+            : ""
+        }`
+          .replace(/[\\/:*?"<>|]/g, "_")
+          .trim();
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${safeName || "track"}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Đang tải xuống "${track.title}.${ext}"...`);
+      } catch {
+        showToast("Không thể tải tệp âm thanh xuống máy.");
+      }
+    },
+    [showToast]
+  );
+
   const handleSaveEditedTrack = async (updated: Track, newAudioFile?: File) => {
     let finalTrack = updated;
     let blob: Blob | undefined;
@@ -1014,6 +1082,20 @@ export function MusicWorkspace() {
         }}
         aria-hidden="true"
       />
+      <div
+        style={{
+          position: "fixed",
+          left: "-9999px",
+          top: 0,
+          width: 240,
+          height: 240,
+          opacity: 0,
+          pointerEvents: "none",
+        }}
+        aria-hidden="true"
+      >
+        <div ref={ytContainerRef} />
+      </div>
       <div
         className={styles.ambientBackdrop}
         style={{
@@ -1639,6 +1721,15 @@ export function MusicWorkspace() {
                         <button
                           type="button"
                           className={styles.iconBtn}
+                          aria-label={`Tải xuống ${track.title}`}
+                          title="Tải nhạc về máy"
+                          onClick={() => void handleDownloadTrack(track)}
+                        >
+                          <DownloadIcon size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.iconBtn}
                           aria-label={`Sửa thông tin ${track.title}`}
                           title="Sửa thông tin & Lời bài hát"
                           onClick={() => setEditingTrack(track)}
@@ -1980,20 +2071,31 @@ export function MusicWorkspace() {
             </div>
           </div>
           {currentTrack && (
-            <button
-              type="button"
-              className={`${styles.iconBtn} ${
-                currentTrack.isFavorite ? styles.heartBtnActive : ""
-              }`}
-              aria-label={
-                currentTrack.isFavorite
-                  ? `Bỏ thích ${currentTrack.title}`
-                  : `Yêu thích ${currentTrack.title}`
-              }
-              onClick={() => void toggleFavorite(currentTrack.id)}
-            >
-              <HeartIcon size={16} filled={Boolean(currentTrack.isFavorite)} />
-            </button>
+            <>
+              <button
+                type="button"
+                className={`${styles.iconBtn} ${
+                  currentTrack.isFavorite ? styles.heartBtnActive : ""
+                }`}
+                aria-label={
+                  currentTrack.isFavorite
+                    ? `Bỏ thích ${currentTrack.title}`
+                    : `Yêu thích ${currentTrack.title}`
+                }
+                onClick={() => void toggleFavorite(currentTrack.id)}
+              >
+                <HeartIcon size={16} filled={Boolean(currentTrack.isFavorite)} />
+              </button>
+              <button
+                type="button"
+                className={styles.iconBtn}
+                aria-label={`Tải xuống ${currentTrack.title}`}
+                title="Tải nhạc về máy"
+                onClick={() => void handleDownloadTrack(currentTrack)}
+              >
+                <DownloadIcon size={16} />
+              </button>
+            </>
           )}
         </div>
 

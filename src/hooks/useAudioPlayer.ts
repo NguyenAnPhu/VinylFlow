@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EqPreset, RepeatMode, Track } from "@/types/music";
 import { useSoundCloudWidget } from "./useSoundCloudWidget";
+import { useYouTubePlayer } from "./useYouTubePlayer";
 
 export type SleepTimerMode = "off" | "15" | "30" | "60" | "end";
 
@@ -94,6 +95,31 @@ export function useAudioPlayer({
       if (repeatRef.current === "one") {
         scSeek(0);
         scPlay();
+        return;
+      }
+      onNextRef.current();
+    },
+  });
+
+  const { ytContainerRef, ytPlay, ytPause, ytSeek } = useYouTubePlayer({
+    activeUrl: currentTrack?.sourceUrl,
+    isActive: isYouTube,
+    isPlaying,
+    volume,
+    muted,
+    onDuration: setDuration,
+    onProgress: setCurrentTime,
+    onPlayStateChange: setIsPlaying,
+    onFinish: () => {
+      if (sleepRef.current === "end") {
+        setSleepTimer("off");
+        setSleepRemainingSec(null);
+        setIsPlaying(false);
+        return;
+      }
+      if (repeatRef.current === "one") {
+        ytSeek(0);
+        ytPlay();
         return;
       }
       onNextRef.current();
@@ -372,7 +398,17 @@ export function useAudioPlayer({
       }
       return;
     }
-    if (isYouTube || isZingMp3) {
+    if (isYouTube) {
+      if (isPlaying) {
+        ytPause();
+        setIsPlaying(false);
+      } else {
+        ytPlay();
+        setIsPlaying(true);
+      }
+      return;
+    }
+    if (isZingMp3) {
       setIsPlaying((p) => !p);
       return;
     }
@@ -408,6 +444,8 @@ export function useAudioPlayer({
     onError,
     scPause,
     scPlay,
+    ytPause,
+    ytPlay,
   ]);
 
   const playImmediately = useCallback(async () => {
@@ -420,7 +458,11 @@ export function useAudioPlayer({
       scPlay();
       return;
     }
-    if (isYouTube || isZingMp3) return;
+    if (isYouTube) {
+      ytPlay();
+      return;
+    }
+    if (isZingMp3) return;
     const audio = audioRef.current;
     if (!audio) return;
     if (audioCtxRef.current?.state === "suspended") {
@@ -431,7 +473,7 @@ export function useAudioPlayer({
     } catch {
       // Handled in track change effect
     }
-  }, [isSoundCloud, isYouTube, isZingMp3, isUnplayableLink, scPlay]);
+  }, [isSoundCloud, isYouTube, isZingMp3, isUnplayableLink, scPlay, ytPlay]);
 
   const seek = useCallback(
     (time: number) => {
@@ -441,18 +483,25 @@ export function useAudioPlayer({
         setCurrentTime(clamped);
         return;
       }
+      if (isYouTube) {
+        const clamped = Math.max(0, Math.min(duration || 0, time));
+        ytSeek(clamped);
+        setCurrentTime(clamped);
+        return;
+      }
       const audio = audioRef.current;
       if (!audio || !Number.isFinite(time)) return;
       const clamped = Math.max(0, Math.min(audio.duration || duration || 0, time));
       audio.currentTime = clamped;
       setCurrentTime(clamped);
     },
-    [duration, isSoundCloud, scSeek]
+    [duration, isSoundCloud, isYouTube, scSeek, ytSeek]
   );
 
   return {
     audioRef,
     scIframeRef,
+    ytContainerRef,
     isSoundCloud,
     analyserRef,
     isPlaying,

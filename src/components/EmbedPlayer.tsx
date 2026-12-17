@@ -9,43 +9,9 @@ interface EmbedPlayerProps {
   isPlaying: boolean;
 }
 
-function extractYoutubeId(url: string): string | null {
-  try {
-    const parsed = new URL(url);
-    if (parsed.hostname.includes("youtu.be")) {
-      return parsed.pathname.slice(1).split("/")[0] || null;
-    }
-    return parsed.searchParams.get("v");
-  } catch {
+export function EmbedPlayer({ track }: EmbedPlayerProps) {
+  if (track.sourceType === "soundcloud" || track.sourceType === "youtube") {
     return null;
-  }
-}
-
-export function EmbedPlayer({ track, isPlaying }: EmbedPlayerProps) {
-  if (track.sourceType === "soundcloud") {
-    return null;
-  }
-
-  if (track.sourceType === "youtube" && track.sourceUrl) {
-    const videoId = extractYoutubeId(track.sourceUrl);
-    if (!videoId) return null;
-    const src = `https://www.youtube.com/embed/${videoId}?autoplay=${isPlaying ? 1 : 0}`;
-    return (
-      <div style={{ width: "100%", marginTop: "0.5rem" }}>
-        <iframe
-          title={`Trình phát YouTube: ${track.title}`}
-          width="100%"
-          height="160"
-          allow="autoplay; encrypted-media"
-          src={src}
-          style={{
-            border: "1px solid var(--border)",
-            borderRadius: "12px",
-            background: "#141219",
-          }}
-        />
-      </div>
-    );
   }
 
   if (track.sourceType === "zingmp3" && track.sourceUrl) {
